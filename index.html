@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mycelium Polariscope</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div id="app">
+    <!-- Top HUD Bar -->
+    <header id="hud-top">
+      <div class="hud-group hud-brand">
+        <span class="brand-icon" aria-hidden="true">&#10022;</span>
+        <div>
+          <h1 class="game-title">Mycelium Polariscope</h1>
+          <div id="hud-level-name" class="level-subtitle">Level 1 / 5: First Awakening</div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-stats">
+        <div class="stat-pill" title="Player Vitality">
+          <span class="stat-label">Vitality</span>
+          <span id="hud-vitality" class="stat-value hearts">&#9829;&#9829;&#9829;</span>
+        </div>
+        <div class="stat-pill" title="Bridges Illuminated">
+          <span class="stat-label">Bridges</span>
+          <span id="hud-bridges" class="stat-value">0 / 1</span>
+        </div>
+        <div class="stat-pill" title="Portal Status">
+          <span class="stat-label">Portal</span>
+          <span id="hud-portal" class="stat-value status-locked">Locked</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button id="btn-pause" class="hud-btn" type="button" title="Pause / Resume (P / Esc)">Pause</button>
+        <button id="btn-levels" class="hud-btn" type="button" title="Select Level">Levels</button>
+        <button id="btn-restart" class="hud-btn" type="button" title="Restart Level (R)">Restart</button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Sound (M)">Sound: On</button>
+        <button id="btn-help" class="hud-btn" type="button" title="Controls & Guide (H)">Guide</button>
+      </div>
+    </header>
+
+    <!-- Main Game Stage -->
+    <main id="stage-wrapper">
+      <canvas id="game-canvas" width="1200" height="720" tabindex="0"></canvas>
+
+      <!-- Dynamic Objective / Instruction Banner -->
+      <div id="hud-instruction" class="floating-banner" aria-live="polite">
+        <span class="banner-badge" id="hud-level-badge">LVL 1 / 5</span>
+        <span id="hud-instruction-text">Rotate the Cross-Filter to bounce light off the angled bumper wall onto the transparent bridge.</span>
+      </div>
+
+      <!-- Selected Filter Quick Controls Indicator -->
+      <div id="hud-filter-info" class="filter-chip hidden">
+        <span id="hud-filter-label">Filter #1</span>
+        <span id="hud-filter-angle">0°</span>
+        <span class="filter-hint">Q / E or Click / Drag / Wheel</span>
+      </div>
+
+      <!-- Title / Start Overlay -->
+      <div id="overlay-start" class="modal-overlay">
+        <div class="modal-card">
+          <div class="modal-eyebrow">G1656 &bull; Subterranean Optical Adventure</div>
+          <h2>Mycelium Polariscope</h2>
+          <p class="modal-desc">
+            Guide polarized bioluminescence through five ancient fungal caverns. Align rotatable
+            <strong>cross-filters</strong>, rebound beams off <strong>angled bumper walls</strong>,
+            ignite photoelastic <strong>stress lines</strong> across transparent bridges, and evade
+            <strong>dormant spore hazards</strong> to reach each cavern portal.
+          </p>
+          <div class="controls-grid">
+            <div class="ctrl-item"><kbd>WASD</kbd> / <kbd>Arrows</kbd><span>Move Explorer</span></div>
+            <div class="ctrl-item"><kbd>Click</kbd> / <kbd>Drag</kbd> / <kbd>Wheel</kbd><span>Rotate Filter (Shift/Right-Click CCW)</span></div>
+            <div class="ctrl-item"><kbd>Tab</kbd> / <kbd>1–5</kbd> + <kbd>Q</kbd> / <kbd>E</kbd><span>Select &amp; Rotate (Keyboard)</span></div>
+            <div class="ctrl-item"><kbd>P</kbd> / <kbd>Esc</kbd> &bull; <kbd>R</kbd><span>Pause / Resume &bull; Restart</span></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-start-game" class="primary-btn" type="button">Start Game</button>
+            <button id="btn-open-levels-from-start" class="secondary-btn" type="button">Select Level (1–5)</button>
+            <button id="btn-open-help-from-start" class="secondary-btn" type="button">Instructions</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="overlay-pause" class="modal-overlay hidden">
+        <div class="modal-card">
+          <div class="modal-eyebrow">Expedition Paused</div>
+          <h2>Cavern Stasis</h2>
+          <p id="pause-level-desc" class="modal-desc">Take a breath in the glowing mycelium depths.</p>
+          <div class="modal-actions">
+            <button id="btn-resume-game" class="primary-btn" type="button">Resume (P / Esc)</button>
+            <button id="btn-pause-restart" class="secondary-btn" type="button">Restart Level (R)</button>
+            <button id="btn-pause-levels" class="secondary-btn" type="button">Level Select</button>
+            <button id="btn-pause-menu" class="secondary-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Select Overlay -->
+      <div id="overlay-levels" class="modal-overlay hidden">
+        <div class="modal-card wide">
+          <div class="modal-eyebrow">Cavern Progression</div>
+          <h2>Select Level</h2>
+          <div id="level-grid" class="level-grid"></div>
+          <div class="modal-actions">
+            <button id="btn-close-levels" class="secondary-btn" type="button">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guide / Help Overlay -->
+      <div id="overlay-help" class="modal-overlay hidden">
+        <div class="modal-card">
+          <div class="modal-eyebrow">Field Manual</div>
+          <h2>Instructions &amp; Mechanics</h2>
+          <ul class="guide-list">
+            <li><strong>Cross-Filters:</strong> Click, right-click (or <kbd>Shift</kbd>+Click), drag, scroll-wheel, or use <kbd>Tab</kbd>/<kbd>1–5</kbd> + <kbd>Q</kbd>/<kbd>E</kbd> (or <kbd>[</kbd>/<kbd>]</kbd>) to rotate filters in 22.5° steps. Split filters emit two perpendicular beams.</li>
+            <li><strong>Angled Bumper Walls:</strong> Crystalline chitin walls rebound light beams cleanly to reach hidden bridges.</li>
+            <li><strong>Transparent Bridges:</strong> Invisible until a light beam illuminates their stress lines. Once glowing, walk across with <kbd>WASD</kbd> or <kbd>Arrow</kbd> keys!</li>
+            <li><strong>Spore Dead-Ends:</strong> Dormant spores (Level 1) are safe. Active or patrolling spores absorb light beams and drain 1 Vitality on contact.</li>
+          </ul>
+          <div class="modal-actions">
+            <button id="btn-close-help" class="primary-btn" type="button">Resume</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Complete Overlay -->
+      <div id="overlay-win" class="modal-overlay hidden">
+        <div class="modal-card">
+          <div class="modal-eyebrow success">Resonance Achieved</div>
+          <h2 id="win-title">Level Complete!</h2>
+          <p id="win-desc" class="modal-desc">All bridge stress lines illuminated and portal traversed.</p>
+          <div id="win-stats" class="stats-summary"></div>
+          <div class="modal-actions">
+            <button id="btn-next-level" class="primary-btn" type="button">Next Level</button>
+            <button id="btn-replay-level" class="secondary-btn" type="button">Replay</button>
+            <button id="btn-win-menu" class="secondary-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Failed / Lose Overlay -->
+      <div id="overlay-lose" class="modal-overlay hidden">
+        <div class="modal-card">
+          <div class="modal-eyebrow danger">Bioluminescence Extinguished</div>
+          <h2>Spore Collapse</h2>
+          <p id="lose-desc" class="modal-desc">The cavern spores overwhelmed your explorer's lantern.</p>
+          <div class="modal-actions">
+            <button id="btn-retry-level" class="primary-btn" type="button">Retry Level (R)</button>
+            <button id="btn-lose-levels" class="secondary-btn" type="button">Level Select</button>
+            <button id="btn-lose-menu" class="secondary-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Controls Footer -->
+    <footer id="hud-footer">
+      <span><strong>Move:</strong> WASD / Arrows</span>
+      <span><strong>Rotate Filter:</strong> Click, Drag, Wheel, or Tab + Q/E</span>
+      <span><strong>Pause:</strong> P / Esc &bull; <strong>Restart:</strong> R</span>
+      <span id="hud-status-msg" class="footer-status">Explore the fungal cavern</span>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+
+</html>
